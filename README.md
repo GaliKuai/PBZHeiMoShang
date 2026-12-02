@@ -1,12 +1,12 @@
 # 黑魔伤铸魂后动作优化
 
-《影之刃零》黑魔伤 MOD 的 UE4SS Lua 本体，版本 1.0.2。包含黑魔杀气、切刀与主动闪避连段、魔气护体、两段大招调整、远程处决和可配置的复活效果。
+《影之刃零》黑魔伤 MOD 的 UE4SS Lua 本体，版本 2.0.0。包含黑魔杀气、切刀与主动闪避连段、魔气护体、两段大招调整、远程处决和可配置的复活效果。
 
 ## 安装
 
 **交给 AI 安装**：把本仓库 Git 地址交给 AI，并说「按仓库的 `AGENTS.md` 安装黑魔伤 MOD，完成后核验结果」。安装流程会定位 Steam 游戏、检查版本、校验 Release 下载、备份旧配置，并提供故障诊断和回滚。具体见 [AI 安装与诊断](AGENTS.md)。
 
-**下载发布包**：[GitHub Release v1.0.2](https://github.com/GaliKuai/PBZHeiMoShang/releases/tag/v1.0.2)。选择 `HeiMoShang_1.0.2_Mod_Only.zip`。管理器用户可导入整个 ZIP，已有可用 UE4SS 的手动安装用户可按说明将 ZIP 内的 `platform` 合并到游戏根目录。官方游戏更新后先检查适配状态。
+**下载发布包**：[GitHub Release v2.0.0](https://github.com/GaliKuai/PBZHeiMoShang/releases/tag/v2.0.0)。选择 `HeiMoShang_2.0.0_Mod_Only.zip`。管理器用户可导入整个 ZIP，已有可用 UE4SS 的手动安装用户可按说明将 ZIP 内的 `platform` 合并到游戏根目录。官方游戏更新后先检查适配状态。
 
 ## 配置
 

@@ -6,8 +6,8 @@
 
 1. 将 `https://github.com/GaliKuai/PBZHeiMoShang.git` 克隆到独立工作目录。使用仓库根的 `install.ps1`，运行前读本文件和脚本。保留游戏下载目录和仓库目录各自独立。
 2. 在仓库根运行 `powershell.exe -NoProfile -File .\install.ps1 -Mode Diagnose`。脚本从 Steam 注册表、库列表和 AppID 清单定位游戏。若没有唯一结果，在 Steam 打开游戏的「管理 → 浏览本地文件」，用 `-GameRoot` 指定那个目录。继续前确保游戏、UE MM 和本 MOD 配置窗口已保存并退出。
-3. 未受 UE MM 管理时，运行 `powershell.exe -NoProfile -File .\install.ps1`，需要时附上 `-GameRoot`。脚本固定下载 `v1.0.2` 的 `HeiMoShang_1.0.2_Mod_Only.zip`，验证 SHA-256，暂存整套文件，保留现有 `config.json` 的原始字节，并在 `platform/steam/.PBZHeiMoShang-backups` 保留旧版本。初次安装缺少 UE4SS 时，仅对参考游戏程序安装带 PBZ 专用签名的固定 UE4SS 发行版，校验下载后只安装加载所需的文件。现有完整 UE4SS 保留。已有下载可用 `-ArchivePath` 和 `-LoaderArchivePath` 指定本地文件，仍做同样的校验。
-4. `result=installed` 和 `filesVerified=43` 表示磁盘部署成功。启动游戏进存档，再运行 `-Mode Diagnose`。在本次启动的 `platform/steam/ue4ss/UE4SS.log` 核对 `[PBZHeiMoShang] starting 1.0.2` 和进入适用角色场景后的 `READY 1.0.2`，随后实际验证切刀、复活和回检查点。功能验证以触发后的实际行为为准。
+3. 未受 UE MM 管理时，运行 `powershell.exe -NoProfile -File .\install.ps1`，需要时附上 `-GameRoot`。脚本固定下载 `v2.0.0` 的 `HeiMoShang_2.0.0_Mod_Only.zip`，验证 SHA-256，暂存整套文件，保留现有 `config.json` 的原始字节，并在 `platform/steam/.PBZHeiMoShang-backups` 保留旧版本。初次安装缺少 UE4SS 时，仅对参考游戏程序安装带 PBZ 专用签名的固定 UE4SS 发行版，校验下载后只安装加载所需的文件。现有完整 UE4SS 保留。已有下载可用 `-ArchivePath` 和 `-LoaderArchivePath` 指定本地文件，仍做同样的校验。
+4. `result=installed` 和 `filesVerified=43` 表示磁盘部署成功。启动游戏进存档，再运行 `-Mode Diagnose`。在本次启动的 `platform/steam/ue4ss/UE4SS.log` 核对 `[PBZHeiMoShang] starting 2.0.0` 和进入适用角色场景后的 `READY 2.0.0`，随后实际验证切刀、复活和回检查点。功能验证以触发后的实际行为为准。
 
 如果系统执行策略阻止脚本，先核对来源和脚本内容。仅在本机规则允许且用户选择信任时，用 `Unblock-File -LiteralPath .\install.ps1` 清除该文件的下载标记。组织级限制交由管理员处理。
 

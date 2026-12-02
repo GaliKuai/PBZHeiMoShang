@@ -9,9 +9,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $modName = 'PBZHeiMoShang'
-$version = '1.0.2'
-$modAsset = 'HeiMoShang_1.0.2_Mod_Only.zip'
-$modHash = '536d0379cc07666641905ff8509c4a8303590d58de3c4ab95a984e6af46e5db4'
+$version = '2.0.0'
+$modAsset = "HeiMoShang_${version}_Mod_Only.zip"
+$modHash = '88c07d84d9f154b55a122fdb315ef9fdf7e09c07bad6a3cede4617977e77d297'
 $loaderTag = 'v3.0.1-1195-g1ceefac8'
 $loaderAsset = "phantombladezero_ue4ss_$loaderTag.zip"
 $loaderHash = '0b6b7f9430502c1fbeadb09740e586063dce42fe4f7d7a3ee7be51c9bd6ca304'
@@ -179,8 +179,9 @@ try {
         $status.logPresent = Test-Path -LiteralPath $log -PathType Leaf
         if ($status.logPresent) {
             $tail = Get-Content -LiteralPath $log -Tail 2500
-            $status.recentModStartup = [bool]($tail -match '\[PBZHeiMoShang\].*starting 1\.0\.2')
-            $status.recentModReady = [bool]($tail -match '\[PBZHeiMoShang\].*READY 1\.0\.2')
+            $versionPattern = [regex]::Escape($version)
+            $status.recentModStartup = [bool]($tail -match "\[PBZHeiMoShang\].*starting ${versionPattern};")
+            $status.recentModReady = [bool]($tail -match "\[PBZHeiMoShang\].*READY ${versionPattern}:")
         }
         $status | ConvertTo-Json -Depth 5
         return

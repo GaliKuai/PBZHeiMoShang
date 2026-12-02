@@ -156,7 +156,7 @@ LoopInGameThreadWithDelay(50,function()
                 ready=true
                 local shown,uiResult=pcall(function()return status:ensure(c)end)
                 if not shown then uiError=tostring(uiResult);N.log('Moqi HUD preparation error: '..uiError)end
-                N.log(string.format('READY 1.0.2: switch Chi%g+%gs / manual Chi%g+%gs and Guard%gs / LT%gs, Exit+%gs; native validation pending',balance.switchChiSeconds,balance.switchPerfectChiAdd,balance.manualChiSeconds,balance.manualPerfectChiAdd,balance.manualGuardSeconds,balance.mainSeconds,balance.exitAddSeconds))
+                N.log(string.format('READY 2.0.0: switch Chi%g+%gs / manual Chi%g+%gs and Guard%gs / LT%gs, Exit+%gs; native validation pending',balance.switchChiSeconds,balance.switchPerfectChiAdd,balance.manualChiSeconds,balance.manualPerfectChiAdd,balance.manualGuardSeconds,balance.mainSeconds,balance.exitAddSeconds))
                 -- Startup can run native preflight and create the HUD. Take a
                 -- fresh sample for the first controller tick after those calls.
                 activations=N.activations(c)
@@ -172,4 +172,4 @@ LoopInGameThreadWithDelay(50,function()
     end)
     if not ok then controller:stop(err)end
 end)
-N.log(string.format('starting 1.0.2; black shachi4 / native free Exit / paid manual dodge / Main%gs / Exit Physicalx%g Elementx%g Shachix%g; startup config cached; native validation required',balance.mainSeconds,balance.exitPhysicalMultiplier,balance.exitElementalMultiplier,balance.exitAngerMultiplier))
+N.log(string.format('starting 2.0.0; black shachi4 / native free Exit / paid manual dodge / Main%gs / Exit Physicalx%g Elementx%g Shachix%g; startup config cached; native validation required',balance.mainSeconds,balance.exitPhysicalMultiplier,balance.exitElementalMultiplier,balance.exitAngerMultiplier))
