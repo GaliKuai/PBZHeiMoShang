@@ -8,14 +8,14 @@ M.schema={
     manualChiSeconds={10,.1,3600},manualPerfectChiAdd={5,0,3600},manualGuardSeconds={6.5,.1,3600},
     manualCostMode={'fixed','enum','fixed|percent'},
     manualCostFixed={56,0,100000},manualCostPercent={12,0,100},manualRefund={.5,0,1},
-    exitPhysicalMultiplier={.8,0,10},exitElementalMultiplier={.8,0,10},exitAngerMultiplier={1.3,0,10},
+    exitPhysicalMultiplier={.2,0,10},exitElementalMultiplier={.2,0,10},exitAngerMultiplier={4,0,10},
     autoPerfectDodge={false,'boolean'},autoPerfectBlock={false,'boolean'},
     rebirthAllowWeaponSwitch={false,'boolean'},
-    rebirthVulnerabilityEnabled={true,'boolean'},rebirthVulnerabilityPercent={60,0,1000},
+    rebirthVulnerabilityEnabled={true,'boolean'},rebirthVulnerabilityPercent={400,0,1000},
     rebirthAwakeningEnabled={true,'boolean'},rebirthAwakeningSeconds={999,.1,3600},
     rebirthMusicEnabled={true,'boolean'},
     rebirthMusicFastSwitch={true,'boolean'},rebirthMusicFadeSeconds={.1,0,5},
-    rebirthMusicVolumePercent={100,0,200},
+    rebirthMusicVolumePercent={150,0,200},
     rebirthMusicTrack={'chihei_chuancheng','enum','chihei_chuancheng|chihei_juebie'},
 }
 local MAX_BYTES=65536
