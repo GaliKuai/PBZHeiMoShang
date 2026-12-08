@@ -21,7 +21,7 @@ OUT=args.output.resolve();OUT.mkdir(parents=True,exist_ok=False)
 HELPER='ue4ss/Mods/shared/UEHelpers/UEHelpers.lua'
 FAKE_EXE=b'PBZ installer regression fixture. Never execute this file.'
 sha=lambda b:hashlib.sha256(b).hexdigest()
-assert sha(args.mod_archive.read_bytes())=='88c07d84d9f154b55a122fdb315ef9fdf7e09c07bad6a3cede4617977e77d297'
+assert sha(args.mod_archive.read_bytes())==re.search(r"(?m)^\$modHash = '([0-9a-f]{64})'",source)[1]
 assert sha(args.loader_archive.read_bytes())=='0b6b7f9430502c1fbeadb09740e586063dce42fe4f7d7a3ee7be51c9bd6ca304'
 with ZipFile(args.loader_archive)as z:
     loader_files={n:z.read(n)for n in ['dwmapi.dll','ue4ss/UE4SS.dll',HELPER]}
@@ -34,6 +34,13 @@ def check(ok,message):
 def make(name,existing=False,helper=False,unknown_loader=False):
     root=OUT/name;game=root/'game';steam=game/'platform/steam';steam.mkdir(parents=True)
     (steam/'PBZ.exe').write_bytes(FAKE_EXE)
+    # These tests focus on UE4SS; menu prerequisite behavior has its own suite.
+    for folder in ['dependencies','tools','ModMenu']:
+        shutil.copytree(REPO/folder,root/folder)
+    dep=json.loads((REPO/'dependencies/mod-menu.json').read_text('utf-8'))
+    for relative in dep['requiredFiles']:
+        p=game/relative;p.parent.mkdir(parents=True,exist_ok=True)
+        p.write_bytes(b'var PBZ_MM_VERSION = "1.5.0";' if relative.endswith('/Mods/PBZModsMenu/main.js') else b'fixture only')
     if existing:
         for n in ['dwmapi.dll','ue4ss/UE4SS.dll']:
             p=steam/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(loader_files[n])
@@ -95,7 +102,7 @@ def fresh():
     root,game,steam,mod=make('fresh-全新安装')
     code,data,out=run(root,game);check(code==0,out)
     check(data['loaderInstalled'] is True,'new loader not reported')
-    check(data['filesVerified']==43,'MOD file count changed')
+    check(data['filesVerified']==45,'MOD file count changed')
     check((steam/HELPER).is_file(),'UEHelpers missing after successful fresh install')
     check(sha((steam/HELPER).read_bytes())==expected_helper,'helper bytes differ')
     check(set(p.name for p in (steam/'ue4ss/Mods').iterdir())=={'shared','PBZHeiMoShang'},'sample mods unexpectedly installed')

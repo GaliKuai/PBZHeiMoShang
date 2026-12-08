@@ -1,0 +1,294 @@
+{
+  "id": "PBZHeiMoShang",
+  "pluginSha256": "c75b5c217f3c6239378749349e4620ce0bf5b24c6d2e9c325a79b03c54d3064e",
+  "fields": [
+    {
+      "key": "mainSeconds",
+      "default": 20,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0.1,
+      "max": 3600
+    },
+    {
+      "key": "exitAddSeconds",
+      "default": 10,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0.1,
+      "max": 3600
+    },
+    {
+      "key": "attackMultiplier",
+      "default": 1.1,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0.1,
+      "max": 10
+    },
+    {
+      "key": "guardDamageMultiplier",
+      "default": 0.6,
+      "type": "number",
+      "scale": -100,
+      "offset": 100,
+      "invert": false,
+      "min": 0.01,
+      "max": 1
+    },
+    {
+      "key": "guardSuperArmorEnabled",
+      "default": true,
+      "type": "boolean",
+      "scale": 1,
+      "offset": 0,
+      "invert": false
+    },
+    {
+      "key": "switchChiSeconds",
+      "default": 20,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0.1,
+      "max": 3600
+    },
+    {
+      "key": "switchPerfectChiAdd",
+      "default": 10,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0,
+      "max": 3600
+    },
+    {
+      "key": "switchGuardSeconds",
+      "default": 5,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0.1,
+      "max": 3600
+    },
+    {
+      "key": "manualChiSeconds",
+      "default": 10,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0.1,
+      "max": 3600
+    },
+    {
+      "key": "manualPerfectChiAdd",
+      "default": 5,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0,
+      "max": 3600
+    },
+    {
+      "key": "manualGuardSeconds",
+      "default": 6.5,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0.1,
+      "max": 3600
+    },
+    {
+      "key": "manualCostMode",
+      "default": "fixed",
+      "type": "enum",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "options": [
+        "fixed",
+        "percent"
+      ]
+    },
+    {
+      "key": "manualCostFixed",
+      "default": 56,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0,
+      "max": 100000
+    },
+    {
+      "key": "manualCostPercent",
+      "default": 12,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "manualRefund",
+      "default": 0.5,
+      "type": "number",
+      "scale": 100,
+      "offset": 0,
+      "invert": false,
+      "min": 0,
+      "max": 1
+    },
+    {
+      "key": "exitPhysicalMultiplier",
+      "default": 0.2,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0,
+      "max": 10
+    },
+    {
+      "key": "exitElementalMultiplier",
+      "default": 0.2,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0,
+      "max": 10
+    },
+    {
+      "key": "exitAngerMultiplier",
+      "default": 4,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0,
+      "max": 10
+    },
+    {
+      "key": "autoPerfectDodge",
+      "default": false,
+      "type": "boolean",
+      "scale": 1,
+      "offset": 0,
+      "invert": false
+    },
+    {
+      "key": "autoPerfectBlock",
+      "default": false,
+      "type": "boolean",
+      "scale": 1,
+      "offset": 0,
+      "invert": false
+    },
+    {
+      "key": "rebirthVulnerabilityEnabled",
+      "default": true,
+      "type": "boolean",
+      "scale": 1,
+      "offset": 0,
+      "invert": false
+    },
+    {
+      "key": "rebirthVulnerabilityPercent",
+      "default": 400,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "key": "rebirthAllowWeaponSwitch",
+      "default": false,
+      "type": "boolean",
+      "scale": 1,
+      "offset": 0,
+      "invert": true
+    },
+    {
+      "key": "rebirthAwakeningEnabled",
+      "default": true,
+      "type": "boolean",
+      "scale": 1,
+      "offset": 0,
+      "invert": false
+    },
+    {
+      "key": "rebirthAwakeningSeconds",
+      "default": 999,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0.1,
+      "max": 3600
+    },
+    {
+      "key": "rebirthMusicEnabled",
+      "default": true,
+      "type": "boolean",
+      "scale": 1,
+      "offset": 0,
+      "invert": false
+    },
+    {
+      "key": "rebirthMusicFastSwitch",
+      "default": true,
+      "type": "boolean",
+      "scale": 1,
+      "offset": 0,
+      "invert": false
+    },
+    {
+      "key": "rebirthMusicFadeSeconds",
+      "default": 0.1,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "key": "rebirthMusicVolumePercent",
+      "default": 150,
+      "type": "number",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "min": 0,
+      "max": 200
+    },
+    {
+      "key": "rebirthMusicTrack",
+      "default": "chihei_chuancheng",
+      "type": "enum",
+      "scale": 1,
+      "offset": 0,
+      "invert": false,
+      "options": [
+        "chihei_chuancheng",
+        "chihei_juebie"
+      ]
+    }
+  ]
+}

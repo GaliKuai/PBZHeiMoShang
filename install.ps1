@@ -4,21 +4,23 @@ param(
     [string]$Mode = 'Install',
     [string]$GameRoot,
     [string]$ArchivePath,
-    [string]$LoaderArchivePath
+    [string]$LoaderArchivePath,
+    [string]$ModMenuArchivePath
 )
 
 $ErrorActionPreference = 'Stop'
 $modName = 'PBZHeiMoShang'
 $version = '2.0.0'
-$modAsset = "HeiMoShang_${version}_Mod_Only.zip"
-$modHash = '88c07d84d9f154b55a122fdb315ef9fdf7e09c07bad6a3cede4617977e77d297'
+$modTag = 'v2.0.0-modmenu.1'
+$modAsset = 'HeiMoShang_2.0.0_ModMenu_Config_v2.zip'
+$modHash = '9149516138f9cd4c9cd995fd88c2532b1f783ec2c4330f232bec6e264dabc7bb'
 $loaderTag = 'v3.0.1-1195-g1ceefac8'
 $loaderAsset = "phantombladezero_ue4ss_$loaderTag.zip"
 $loaderHash = '0b6b7f9430502c1fbeadb09740e586063dce42fe4f7d7a3ee7be51c9bd6ca304'
 $knownGameHash = '044f0c0436ea59b09c542a06cf7efda6d79513c6694e8718c5dfff57745d4bf7'
 $knownLoaderDll = 'e1fb9a7e1d868afef6a091c2012e711c3ec47f05d100ba37f9631a4f75f31df2'
 $knownUEHelpers = '7476f02eef0c87bfeab169f2ffe2e704363faeaae4bf9f1bda574b1e34f4a0e9'
-$installerRevision = '2.0.0-installer.1'
+$installerRevision = '2.0.0-modmenu.1'
 $previousSecurityProtocol = [Net.ServicePointManager]::SecurityProtocol
 
 function Get-Sha256($Path) {
@@ -140,6 +142,10 @@ function Get-BlockingProcesses($Exe, $ModDir) {
     } | Select-Object -ExpandProperty ProcessName -Unique
 }
 
+$menuDependency = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'dependencies/mod-menu.json') -Raw | ConvertFrom-Json
+$menuSchema = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ModMenu/install-schema.json') -Raw | ConvertFrom-Json
+. (Join-Path $PSScriptRoot 'tools/install_mod_menu.ps1')
+
 $lock = $null
 $stage = $null
 try {
@@ -168,6 +174,7 @@ try {
     $running = @(Get-BlockingProcesses $exe $modDir)
     $status = [ordered]@{
         version = $version
+        modMenu = Get-ModMenuStatus $GameRoot
         installerRevision = $installerRevision
         gameRoot = $GameRoot
         gameSha256 = $gameHash
@@ -220,11 +227,22 @@ try {
         $current = Join-Path $record 'after-rollback'
         Assert-OrdinaryPath $oldMod
         if (Test-Path -LiteralPath $current) { throw 'ROLLBACK_CONFLICT: 回滚目录已存在。' }
-        if (Test-Path -LiteralPath $modDir) { Move-Item -LiteralPath $modDir -Destination $current }
+        Restore-ModMenuPlugin $GameRoot $record
         try {
-            if (Test-Path -LiteralPath $oldMod) { Move-Item -LiteralPath $oldMod -Destination $modDir }
+            if (Test-Path -LiteralPath $modDir) { Move-Item -LiteralPath $modDir -Destination $current }
+            try {
+                if (Test-Path -LiteralPath $oldMod) { Move-Item -LiteralPath $oldMod -Destination $modDir }
+            } catch {
+                if (Test-Path -LiteralPath $current) { Move-Item -LiteralPath $current -Destination $modDir }
+                throw
+            }
         } catch {
-            if (Test-Path -LiteralPath $current) { Move-Item -LiteralPath $current -Destination $modDir }
+            $pluginRollback = Join-Path $record 'menu-after-rollback.js'
+            if (Test-Path -LiteralPath $pluginRollback) {
+                $pluginTarget = Join-Path $GameRoot "ProjectPBZ/Content/JavaScript/PBZModsMenu/Mods/$modName/main.js"
+                if (Test-Path -LiteralPath $pluginTarget) { Move-Item -LiteralPath $pluginTarget -Destination (Join-Path $record 'menu-restore-conflict.js') }
+                Move-Item -LiteralPath $pluginRollback -Destination $pluginTarget
+            }
             throw
         }
         Rename-Item -LiteralPath (Join-Path $record 'installed.txt') -NewName 'rolled-back.txt'
@@ -245,7 +263,7 @@ try {
     $record = Join-Path $backupRoot ([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '-' + [guid]::NewGuid().ToString('N'))
     $stage = Join-Path $gameDir ('.pbzhms-stage-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $stage | Out-Null
-    $archive = Save-VerifiedArchive $ArchivePath 'GaliKuai/PBZHeiMoShang' "v$version" $modAsset $modHash $stage
+    $archive = Save-VerifiedArchive $ArchivePath 'GaliKuai/PBZHeiMoShang' $modTag $modAsset $modHash $stage
     $candidate = Join-Path $stage $modName
     Expand-VerifiedFiles $archive $candidate "platform/steam/ue4ss/Mods/$modName/" ''
     foreach ($relative in @('enabled.txt','config.json','Scripts/main.lua','Textures/moqi_guard.png','Textures/black_shachi.png')) {
@@ -262,7 +280,8 @@ try {
     foreach ($file in (Get-ChildItem -LiteralPath $candidate -File -Recurse -Force)) {
         $expected[$file.FullName.Substring($candidate.Length + 1)] = Get-Sha256 $file.FullName
     }
-    if ($expected.Count -ne 43) { throw 'ARCHIVE_LAYOUT: 发布文件数不一致。' }
+    if ($expected.Count -ne 45) { throw 'ARCHIVE_LAYOUT: 发布文件数不一致。' }
+    $menuContext = Prepare-ModMenu $GameRoot $stage $archive $candidate
     New-Item -ItemType Directory -Path $record | Out-Null
     $newLoader = $false
     $newProxy = $false
@@ -318,8 +337,10 @@ try {
         foreach ($relative in $expected.Keys) {
             if ((Get-Sha256 (Join-Path $modDir $relative)) -ne $expected[$relative]) { throw "INSTALL_VERIFY: $relative" }
         }
+        Commit-ModMenu $menuContext $GameRoot $record
         Set-Content -LiteralPath (Join-Path $record 'installed.txt') -Value $modHash -Encoding Ascii
     } catch {
+        try { Undo-ModMenu $menuContext $GameRoot $record } catch { Write-Warning $_.Exception.Message }
         if ($modMoved) { Move-Item -LiteralPath $modDir -Destination (Join-Path $record 'failed-mod') }
         if ($oldMoved) { Move-Item -LiteralPath (Join-Path $record 'previous') -Destination $modDir }
         if ($newHelpers) {
@@ -331,7 +352,7 @@ try {
         if ($newLoader) { Move-Item -LiteralPath $loaderDir -Destination (Join-Path $record 'failed-loader') }
         throw
     }
-    [ordered]@{result='installed'; version=$version; installerRevision=$installerRevision; filesVerified=$expected.Count; configPreserved=($null -ne $configHash); loaderInstalled=$newLoader; ueHelpersInstalled=($newLoader -or $newHelpers); ueHelpersPresent=$true; ueHelpersMatchesReference=((Get-Sha256 $helpersFile) -eq $knownUEHelpers); backup=$record} | ConvertTo-Json
+    [ordered]@{result='installed'; version=$version; menuRevision='2.1.0'; modMenuInstalled=$menuContext.dependencyInstalled; modMenu=(Get-ModMenuStatus $GameRoot); restartRequired=$true; installerRevision=$installerRevision; filesVerified=$expected.Count; configPreserved=($null -ne $configHash); loaderInstalled=$newLoader; ueHelpersInstalled=($newLoader -or $newHelpers); ueHelpersPresent=$true; ueHelpersMatchesReference=((Get-Sha256 $helpersFile) -eq $knownUEHelpers); backup=$record} | ConvertTo-Json
 } finally {
     if ($stage -and (Test-Path -LiteralPath $stage)) {
         $verifiedStage = (Resolve-Path -LiteralPath $stage).Path
