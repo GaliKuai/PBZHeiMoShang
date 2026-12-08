@@ -3,7 +3,9 @@
 local key='PBZHeiMoShang_ConfigSnapshot_v1'
 local cached=rawget(_G,key);if cached then return cached end
 local dir=debug.getinfo(1,'S').source:sub(2):match('^(.*[/\\])')
-local settings=dofile(dir..'config.lua').load(dir..'../config.json')
+local Config=dofile(dir..'config.lua')
+local settings=Config.load(dir..'../config.json')
+dofile(dir..'mod_menu.lua').load(Config,settings,dir..'../../../../../../ProjectPBZ/Content/Paks/~mods/PBZHeiMoShang.txt')
 settings.originalAttackMultiplier=1.2
 settings.exitDamage={['Damage.Attack.Target.PhysicalDamage']=settings.exitPhysicalMultiplier,
     ['Damage.Attack.Target.ElementDamage']=settings.exitElementalMultiplier,

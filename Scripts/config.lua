@@ -104,6 +104,7 @@ local function read(path)
     if not ok then error('config file read failed',0)end
     return data
 end
+M.readText=read -- bounded, read-only text input shared with Mod Menu
 function M.load(path,reader,log)
     log=log or function(message)print('[PBZHeiMoShang] CONFIG '..message..'\n')end
     local settings={};for key,r in pairs(M.schema)do settings[key]=r[1]end
