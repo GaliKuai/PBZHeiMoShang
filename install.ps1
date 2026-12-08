@@ -17,6 +17,8 @@ $loaderAsset = "phantombladezero_ue4ss_$loaderTag.zip"
 $loaderHash = '0b6b7f9430502c1fbeadb09740e586063dce42fe4f7d7a3ee7be51c9bd6ca304'
 $knownGameHash = '044f0c0436ea59b09c542a06cf7efda6d79513c6694e8718c5dfff57745d4bf7'
 $knownLoaderDll = 'e1fb9a7e1d868afef6a091c2012e711c3ec47f05d100ba37f9631a4f75f31df2'
+$knownUEHelpers = '7476f02eef0c87bfeab169f2ffe2e704363faeaae4bf9f1bda574b1e34f4a0e9'
+$installerRevision = '2.0.0-installer.1'
 $previousSecurityProtocol = [Net.ServicePointManager]::SecurityProtocol
 
 function Get-Sha256($Path) {
@@ -100,6 +102,10 @@ function Expand-VerifiedFiles($Archive, $Directory, $Prefix, $ExcludePrefix) {
 
 function Get-LoaderControlIssues($LoaderDir, $ModsDir, [switch]$CheckOwnership) {
     $issues = @()
+    if ((Test-Path -LiteralPath (Join-Path $LoaderDir 'UE4SS.dll') -PathType Leaf) -and
+        -not (Test-Path -LiteralPath (Join-Path $ModsDir 'shared/UEHelpers/UEHelpers.lua') -PathType Leaf)) {
+        $issues += 'UEHELPERS_MISSING'
+    }
     $ini = Join-Path $LoaderDir 'UE4SS-settings.ini'
     if ((Test-Path -LiteralPath $ini -PathType Leaf) -and ((Get-Content -LiteralPath $ini -Raw) -match '(?im)^[ \t]*[+-]?(?:ModsFolderPaths?|ControllingModsTxt)[ \t]*=[ \t]*[^;#\s\r\n]')) {
         $issues += 'CUSTOM_MOD_PATHS'
@@ -149,8 +155,10 @@ try {
     $proxy = Join-Path $gameDir 'dwmapi.dll'
     $legacyProxy = Join-Path $gameDir 'version.dll'
     $loaderDll = Join-Path $loaderDir 'UE4SS.dll'
+    $helpersDir = Join-Path $modsDir 'shared/UEHelpers'
+    $helpersFile = Join-Path $helpersDir 'UEHelpers.lua'
     $backupRoot = Join-Path $gameDir '.PBZHeiMoShang-backups'
-    foreach ($folder in @($GameRoot, (Join-Path $GameRoot 'platform'), $gameDir, $loaderDir, $modsDir, $modDir, $backupRoot, $proxy, $legacyProxy, $loaderDll)) {
+    foreach ($folder in @($GameRoot, (Join-Path $GameRoot 'platform'), $gameDir, $loaderDir, $modsDir, $modDir, $backupRoot, $proxy, $legacyProxy, $loaderDll, (Join-Path $modsDir 'shared'), $helpersDir, $helpersFile)) {
         Assert-OrdinaryPath $folder
     }
     $gameHash = Get-Sha256 $exe
@@ -160,12 +168,15 @@ try {
     $running = @(Get-BlockingProcesses $exe $modDir)
     $status = [ordered]@{
         version = $version
+        installerRevision = $installerRevision
         gameRoot = $GameRoot
         gameSha256 = $gameHash
         referenceBuild = '26936481'
         gameMatchesReference = ($gameHash -eq $knownGameHash)
         loaderPresent = $loaderPresent
         loaderDllMatchesReference = $loaderMatches
+        ueHelpersPresent = (Test-Path -LiteralPath $helpersFile -PathType Leaf)
+        ueHelpersMatchesReference = ((Test-Path -LiteralPath $helpersFile -PathType Leaf) -and ((Get-Sha256 $helpersFile) -eq $knownUEHelpers))
         modInstalled = (Test-Path -LiteralPath (Join-Path $modDir 'Scripts/main.lua') -PathType Leaf)
         issues = $issues
         running = $running
@@ -226,6 +237,10 @@ try {
         throw 'LOADER_PARTIAL: 发现既有或不完整的加载器。请先识别并修复它。'
     }
     if ($loaderPresent -and -not $loaderMatches) { Write-Warning '现有 UE4SS 与参考构建不同。保留现有加载器，按 AGENTS.md 验证游戏日志。' }
+    $helpersPresent = Test-Path -LiteralPath $helpersFile -PathType Leaf
+    if ($loaderPresent -and -not $loaderMatches -and -not $helpersPresent) {
+        throw 'UEHELPERS_MISSING: 现有加载器版本未知，不能自动混装共享模块。请从该加载器的对应发行包恢复 shared/UEHelpers，再重试。'
+    }
 
     $record = Join-Path $backupRoot ([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '-' + [guid]::NewGuid().ToString('N'))
     $stage = Join-Path $gameDir ('.pbzhms-stage-' + [guid]::NewGuid().ToString('N'))
@@ -251,20 +266,41 @@ try {
     New-Item -ItemType Directory -Path $record | Out-Null
     $newLoader = $false
     $newProxy = $false
+    $newHelpers = $false
     $oldMoved = $false
     $modMoved = $false
     try {
-        if (-not $loaderPresent) {
+        if (-not $loaderPresent -or -not $helpersPresent) {
             $loaderArchive = Save-VerifiedArchive $LoaderArchivePath 'KintaroModding/ue4ss' $loaderTag $loaderAsset $loaderHash $stage
+            $helpersStage = Join-Path $stage 'shared-helper'
+            Expand-VerifiedFiles $loaderArchive $helpersStage 'ue4ss/Mods/shared/UEHelpers/' ''
+            $stagedHelper = Join-Path $helpersStage 'UEHelpers.lua'
+            if ((Get-Sha256 $stagedHelper) -ne $knownUEHelpers) { throw 'UEHELPERS_HASH: 共享模块缺失或与参考发行版不一致。' }
+        }
+        if (-not $loaderPresent) {
             $loaderStage = Join-Path $stage 'loader'
+            # Sample MODs stay excluded; the required shared module is staged separately.
             Expand-VerifiedFiles $loaderArchive $loaderStage '' 'ue4ss/Mods/'
             $seed = Join-Path $loaderStage 'ue4ss'
             if ((Get-Sha256 (Join-Path $seed 'UE4SS.dll')) -ne $knownLoaderDll) { throw 'LOADER_HASH: UE4SS.dll 与参考版本不一致。' }
-            New-Item -ItemType Directory -Path (Join-Path $seed 'Mods') | Out-Null
+            $seedHelpers = Join-Path $seed 'Mods/shared/UEHelpers'
+            New-Item -ItemType Directory -Path $seedHelpers -Force | Out-Null
+            Move-Item -LiteralPath $stagedHelper -Destination (Join-Path $seedHelpers 'UEHelpers.lua')
             Move-Item -LiteralPath $seed -Destination $loaderDir
             $newLoader = $true
             Move-Item -LiteralPath (Join-Path $loaderStage 'dwmapi.dll') -Destination $proxy
             $newProxy = $true
+        } elseif (-not $helpersPresent) {
+            # Repair installations made by the old installer without replacing
+            # the loader, any existing helper, or other MODs.
+            foreach ($path in @((Join-Path $modsDir 'shared'), $helpersDir, $helpersFile)) { Assert-OrdinaryPath $path }
+            New-Item -ItemType Directory -Path $helpersDir -Force | Out-Null
+            [IO.File]::Move($stagedHelper, $helpersFile)
+            $newHelpers = $true
+        }
+        if (-not (Test-Path -LiteralPath $helpersFile -PathType Leaf) -or
+            (($newLoader -or $newHelpers) -and ((Get-Sha256 $helpersFile) -ne $knownUEHelpers))) {
+            throw 'UEHELPERS_VERIFY: 运行必需的共享模块未通过安装读回。'
         }
         if (Get-BlockingProcesses $exe $modDir) { throw 'RUNNING: 安装准备期间游戏或配置工具已启动。' }
         if ((Get-Sha256 $exe) -ne $gameHash) { throw 'GAME_BUILD: 安装准备期间游戏程序发生变化。' }
@@ -286,11 +322,16 @@ try {
     } catch {
         if ($modMoved) { Move-Item -LiteralPath $modDir -Destination (Join-Path $record 'failed-mod') }
         if ($oldMoved) { Move-Item -LiteralPath (Join-Path $record 'previous') -Destination $modDir }
+        if ($newHelpers) {
+            if ((Test-Path -LiteralPath $helpersFile -PathType Leaf) -and ((Get-Sha256 $helpersFile) -eq $knownUEHelpers)) {
+                Move-Item -LiteralPath $helpersFile -Destination (Join-Path $record 'failed-UEHelpers.lua')
+            } else { Write-Warning 'UEHELPERS_ROLLBACK: 共享模块已被其他程序改变，保留当前文件。' }
+        }
         if ($newProxy) { Move-Item -LiteralPath $proxy -Destination (Join-Path $record 'failed-proxy.dll') }
         if ($newLoader) { Move-Item -LiteralPath $loaderDir -Destination (Join-Path $record 'failed-loader') }
         throw
     }
-    [ordered]@{result='installed'; version=$version; filesVerified=$expected.Count; configPreserved=($null -ne $configHash); loaderInstalled=$newLoader; backup=$record} | ConvertTo-Json
+    [ordered]@{result='installed'; version=$version; installerRevision=$installerRevision; filesVerified=$expected.Count; configPreserved=($null -ne $configHash); loaderInstalled=$newLoader; ueHelpersInstalled=($newLoader -or $newHelpers); ueHelpersPresent=$true; ueHelpersMatchesReference=((Get-Sha256 $helpersFile) -eq $knownUEHelpers); backup=$record} | ConvertTo-Json
 } finally {
     if ($stage -and (Test-Path -LiteralPath $stage)) {
         $verifiedStage = (Resolve-Path -LiteralPath $stage).Path

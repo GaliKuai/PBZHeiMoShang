@@ -6,8 +6,8 @@
 
 1. 将 `https://github.com/GaliKuai/PBZHeiMoShang.git` 克隆到独立工作目录。使用仓库根的 `install.ps1`，运行前读本文件和脚本。保留游戏下载目录和仓库目录各自独立。
 2. 在仓库根运行 `powershell.exe -NoProfile -File .\install.ps1 -Mode Diagnose`。脚本从 Steam 注册表、库列表和 AppID 清单定位游戏。若没有唯一结果，在 Steam 打开游戏的「管理 → 浏览本地文件」，用 `-GameRoot` 指定那个目录。继续前确保游戏、UE MM 和本 MOD 配置窗口已保存并退出。
-3. 未受 UE MM 管理时，运行 `powershell.exe -NoProfile -File .\install.ps1`，需要时附上 `-GameRoot`。脚本固定下载 `v2.0.0` 的 `HeiMoShang_2.0.0_Mod_Only.zip`，验证 SHA-256，暂存整套文件，保留现有 `config.json` 的原始字节，并在 `platform/steam/.PBZHeiMoShang-backups` 保留旧版本。初次安装缺少 UE4SS 时，仅对参考游戏程序安装带 PBZ 专用签名的固定 UE4SS 发行版，校验下载后只安装加载所需的文件。现有完整 UE4SS 保留。已有下载可用 `-ArchivePath` 和 `-LoaderArchivePath` 指定本地文件，仍做同样的校验。
-4. `result=installed` 和 `filesVerified=43` 表示磁盘部署成功。启动游戏进存档，再运行 `-Mode Diagnose`。在本次启动的 `platform/steam/ue4ss/UE4SS.log` 核对 `[PBZHeiMoShang] starting 2.0.0` 和进入适用角色场景后的 `READY 2.0.0`，随后实际验证切刀、复活和回检查点。功能验证以触发后的实际行为为准。
+3. 未受 UE MM 管理时，运行 `powershell.exe -NoProfile -File .\install.ps1`，需要时附上 `-GameRoot`。脚本固定下载 `v2.0.0` 的 `HeiMoShang_2.0.0_Mod_Only.zip`，验证 SHA-256，暂存整套文件，保留现有 `config.json` 的原始字节，并在 `platform/steam/.PBZHeiMoShang-backups` 保留旧版本。初次安装缺少 UE4SS 时，仅对参考游戏程序安装带 PBZ 专用签名的固定 UE4SS 发行版，校验下载后安装加载文件及必需的 `Mods/shared/UEHelpers/UEHelpers.lua`，不安装示例 MOD。现有完整 UE4SS 和已有 UEHelpers 文件保留。对于旧安装器漏装共享模块的参考加载器，新脚本仅补齐该文件；未知加载器缺少模块时停止并要求使用对应发行版修复。已有下载可用 `-ArchivePath` 和 `-LoaderArchivePath` 指定本地文件，仍做同样的校验。
+4. `result=installed` 和 `filesVerified=43` 表示 MOD 磁盘部署成功。安装器修订号为 `2.0.0-installer.1`，新装或修补 UEHelpers 时校验固定 SHA-256，另输出 `ueHelpersInstalled`、`ueHelpersPresent`、`ueHelpersMatchesReference`；已有不同版本模块会保留原文件，`MatchesReference=false` 不表示已验证其兼容性。启动游戏进存档，再运行 `-Mode Diagnose`。在本次启动的 `platform/steam/ue4ss/UE4SS.log` 核对 `[PBZHeiMoShang] starting 2.0.0` 和进入适用角色场景后的 `READY 2.0.0`，随后实际验证切刀、复活和回检查点。功能验证以触发后的实际行为为准。
 
 如果系统执行策略阻止脚本，先核对来源和脚本内容。仅在本机规则允许且用户选择信任时，用 `Unblock-File -LiteralPath .\install.ps1` 清除该文件的下载标记。组织级限制交由管理员处理。
 
@@ -21,6 +21,7 @@
 | --- | --- |
 | `GAME_BUILD`，或 Steam 更新后游戏 SHA-256 改变 | 记录当前 Steam build 与 EXE 哈希，检查本仓库是否已有对应该构建的新版 Release。若没有，回滚已由脚本安装的 MOD 或在管理器停用它，先验证游戏和加载器，再等与新构建相符的 MOD。禁止用修改校验、修改游戏文件或猜测 Hook 偏移来通过安装。 |
 | `LOADER_PARTIAL`，或启动后没有新的 `UE4SS.log` | 在 `platform/steam` 核对 `PBZ.exe`、代理 DLL 和 `ue4ss/UE4SS.dll`，确认与当前游戏构建配套。备份并移出明确识别的旧加载器后重试，涉及其他 MOD 时先留存其配置及加载器文件。已有未知代理或多个代理时，核对来源后再决定保留哪一个。 |
+| `UEHELPERS_MISSING`、`ueHelpersPresent=false`，或日志报 `module 'UEHelpers' not found` | 检查 `platform/steam/ue4ss/Mods/shared/UEHelpers/UEHelpers.lua`。旧安装器曾在全新安装时漏掉此共享依赖。未受 UE MM 管理的参考加载器，可更新仓库后重新运行 `install.ps1`，仅补齐共享模块并保留原配置与其他 MOD。未知加载器请从其对应发行包恢复，管理器安装交由管理器保持所有权。不要把共享模块删作示例 MOD。 |
 | `CUSTOM_MOD_PATHS`、`MOD_DISABLED` 或 `MOD_LIST_JSON_INVALID` | 查看 UE4SS `UE4SS-settings.ini` 的 `ModsFolderPath`、`ModsFolderPaths`、`ControllingModsTxt` 及实际 `Mods` 下的 `mods.txt`、`mods.json`。按用户选定的加载路径启用本 MOD，保留其他条目和加载顺序。自定义路径交由对应管理器或手动安装。 |
 | `DUPLICATE_MOD` | 对照各副本的 `mod-id.txt` 与 `Scripts/main.lua`，将确认是本 MOD 的备份移出全部加载目录。保留原配置，重新诊断。 |
 | `SHA256_MISMATCH` / `RELEASE_ASSET` | 重新从固定版本 Release 下载，使用 `Get-FileHash -Algorithm SHA256` 核对；可用 `-ArchivePath` 传入已核验的 ZIP。 |
